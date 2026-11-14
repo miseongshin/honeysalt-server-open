@@ -34,7 +34,7 @@ com.honeysaltlove
 │   ├── worry/       고민
 │   ├── tip/         생각꿀팁 · 활동꿀팁
 │   ├── activity/    활동
-│   ├── schedule/    꿀방울 스케줄
+│   ├── schedule/    꿀방울스케줄
 │   ├── reaction/    댓글 · 좋아요 · 신고
 │   ├── app/         앱 키 · 활동완료 로그 · 도움돼요 로그
 │   ├── cart/        활동바구니 (웹 → 앱 보내기)

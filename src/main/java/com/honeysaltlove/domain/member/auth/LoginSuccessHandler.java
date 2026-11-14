@@ -32,7 +32,7 @@ public class LoginSuccessHandler implements AuthenticationSuccessHandler {
 
     private static final String HOME_PATH = "/ko/wisdom";                    // 지혜나눔 첫 화면
     private static final String SIGNUP_PATH = HOME_PATH + "?auth=signup";    // 가입 마치기 (약관 동의 · 닉네임)
-    private static final String RECONSENT_PATH = HOME_PATH + "?auth=terms";  // 개정 약관 다시 동의
+    private static final String RECONSENT_PATH = HOME_PATH + "?auth=terms";  // 개정 약관 재동의
 
     private final String frontUrl;
 
