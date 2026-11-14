@@ -42,6 +42,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * DATE              AUTHOR             NOTE
  * -----------------------------------------------------------
  * 2026-11-10        shinm              최초 생성
+ * 2026-11-14        shinm              아직 동의하지 않은 약관 조회 확인
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -113,6 +114,20 @@ class MemberControllerTest {
                         .with(authentication(reconsent))
                         .cookie(csrf).header("X-XSRF-TOKEN", csrf.getValue()))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("다시 동의할 회원(가입 대기 권한)이 아직 동의하지 않은 약관을 조회하면 200을 반환한다 — TERMS_REQUIRED로 막지 않는다")
+    void reconsentMemberCanSeeTermsToAgree() throws Exception {
+        // given
+        Member member = memberRepository.saveAndFlush(Member.join(Provider.GOOGLE, "g-c5", "볼약관벌", Lang.KO));
+
+        // when · then
+        mockMvc.perform(get("/api/web/v1/member/terms")
+                        .with(authentication(token("g-c5", member.getId(), "ROLE_PENDING"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("OK"))
+                .andExpect(jsonPath("$.data").isNotEmpty());
     }
 
     @Test

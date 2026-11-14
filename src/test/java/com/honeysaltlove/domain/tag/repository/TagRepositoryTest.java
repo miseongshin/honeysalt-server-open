@@ -31,6 +31,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * DATE              AUTHOR             NOTE
  * -----------------------------------------------------------
  * 2026-11-06        shinm              최초 생성
+ * 2026-11-14        shinm              대표태그 기본 데이터(V8) 확인 추가
  */
 @SpringBootTest
 @Transactional
@@ -68,6 +69,33 @@ class TagRepositoryTest {
         Tag found = tagRepository.findByNormalizedName("#테스트 교대근무").orElseThrow();   // 사용자가 쓴 그대로 찾는다
         assertThat(found.getId()).isEqualTo(tag.getId());
         assertThat(found.getTagGroup()).isEqualTo(TagGroup.RHYTHM);
+    }
+
+    @Test
+    @DisplayName("대표태그 기본 데이터(V8)가 묶음별 화면 표시 순서대로 저장되어 있고, 이름은 Tag.normalize()를 적용한 결과다")
+    void memberTagSeed() {
+        // when · then
+        assertThat(tagRepository.findByTagGroupOrderByIdAsc(TagGroup.INTEREST)).extracting(Tag::getName)
+                .containsExactly("인간관계", "연애", "가족", "일진로", "돈관리", "살림", "공부", "육아");
+        assertThat(tagRepository.findByTagGroupOrderByIdAsc(TagGroup.MOVEMENT)).extracting(Tag::getName)
+                .containsExactly("헬스상", "헬스중", "헬스하", "러닝상", "러닝중", "러닝하", "움직임상", "움직임중", "움직임하");
+        assertThat(tagRepository.findByTagGroupOrderByIdAsc(TagGroup.RHYTHM)).extracting(Tag::getName)
+                .containsExactly("아침형", "중간형", "저녁형");
+        assertThat(tagRepository.findByTagGroupOrderByIdAsc(TagGroup.PERSONALITY_TYPE)).extracting(Tag::getName)
+                .containsExactly("성격유형a", "성격유형b", "성격유형c", "성격유형d");
+        assertThat(tagRepository.findByTagGroupOrderByIdAsc(TagGroup.MBTI)).extracting(Tag::getName)
+                .containsExactly("mbtie", "mbtii", "mbtis", "mbtin", "mbtit", "mbtif", "mbtij", "mbtip");
+        assertThat(Tag.normalize("헬스-상")).isEqualTo("헬스상");   // 화면 이름으로 찾아도 같은 태그
+        assertThat(Tag.normalize("일·진로")).isEqualTo("일진로");
+    }
+
+    @Test
+    @DisplayName("고민 글 태그(V8)는 묶음 없는 #상황 태그라 회원 태그로 고를 수 없다")
+    void situationTagSeed() {
+        // when · then
+        assertThat(tagRepository.findByName("불안").orElseThrow().getTagGroup()).isNull();
+        assertThat(tagRepository.findByName("외로움").orElseThrow().getTagGroup()).isNull();
+        assertThat(tagRepository.findByNormalizedName("#불면 ").orElseThrow().getTagGroup()).isNull();   // 글에 #불면 을 쓰면 이 태그에 붙는다
     }
 
     @Test

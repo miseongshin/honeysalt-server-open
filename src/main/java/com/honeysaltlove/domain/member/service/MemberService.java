@@ -13,6 +13,7 @@ import com.honeysaltlove.domain.member.entity.MemberStatus;
 import com.honeysaltlove.domain.member.entity.MemberTermsHistory;
 import com.honeysaltlove.domain.member.entity.ServiceType;
 import com.honeysaltlove.domain.member.entity.Terms;
+import com.honeysaltlove.domain.member.entity.TermsType;
 import com.honeysaltlove.domain.member.repository.MemberNicknameHistoryRepository;
 import com.honeysaltlove.domain.member.repository.MemberRepository;
 import com.honeysaltlove.domain.member.repository.MemberTermsHistoryRepository;
@@ -33,9 +34,10 @@ import java.time.ZoneOffset;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
- * 회원 — 가입 마치기 · 약관 다시 동의 · 내 정보 · 수정 · 탈퇴
+ * 회원 — 가입 마치기 · 약관 재동의 · 내 정보 · 수정 · 탈퇴
  *
  * @author shinm
  * @since 2026-11-10
@@ -45,6 +47,7 @@ import java.util.Set;
  * 2026-11-10        shinm              최초 생성
  * 2026-11-10        shinm              내 정보 · 수정 · 탈퇴
  * 2026-11-11        shinm              자동 닉네임이 50번 겹치면 뒤에 1, 2, 3 … 을 붙여 빈 이름까지 (가입이 막히지 않게)
+ * 2026-11-14        shinm              아직 동의하지 않은 약관 찾기
  */
 @Slf4j
 @Service
@@ -156,6 +159,27 @@ public class MemberService {
         appKeyRepository.findByMemberId(memberId).forEach(MemberAppKey::unlink);
         member.withdraw(now);
         log.info("member withdrawn: memberId={}", memberId);
+    }
+
+    /**
+     * 아직 동의하지 않은 현재 약관 — 약관 재동의 화면에는 이 약관만 보여 준다
+     * <pre>
+     * - 동의 여부는 동의 저장(agreeTerms)과 같게 한국어 약관을 기준으로 판단한다 · 보여 주는 약관은 요청한 언어
+     * - 처음 온 사람(회원 번호 없음)은 현재 약관 전부
+     * </pre>
+     * @author shinm
+     * @since 2026-11-14
+     */
+    @Transactional(readOnly = true)
+    public List<Terms> findTermsToAgree(Long memberId, Lang lang, Instant now) {
+        Set<Long> already = memberId == null ? Set.of() : termsHistoryRepository.findTermsIdsByMemberId(memberId);
+        Set<TermsType> notAgreed = termsService.findCurrent(ServiceType.HONEYSALTLOVE, Lang.KO, now).stream()
+                .filter(t -> !already.contains(t.getId()))
+                .map(Terms::getType)
+                .collect(Collectors.toSet());
+        return termsService.findCurrent(ServiceType.HONEYSALTLOVE, lang, now).stream()
+                .filter(t -> notAgreed.contains(t.getType()))
+                .toList();
     }
 
     /**

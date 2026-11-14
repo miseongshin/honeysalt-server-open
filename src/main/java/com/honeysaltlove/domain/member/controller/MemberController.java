@@ -6,9 +6,11 @@ import com.honeysaltlove.domain.member.dto.MemberResponse;
 import com.honeysaltlove.domain.member.dto.MemberUpdateRequest;
 import com.honeysaltlove.domain.member.dto.TermsAgreeRequest;
 import com.honeysaltlove.domain.member.dto.TermsAgreeResponse;
+import com.honeysaltlove.domain.member.dto.TermsResponse;
 import com.honeysaltlove.domain.member.entity.Member;
 import com.honeysaltlove.domain.member.service.MemberService;
 import com.honeysaltlove.global.common.ApiResponse;
+import com.honeysaltlove.global.common.Lang;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -23,12 +25,14 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Instant;
+import java.util.List;
 
 /**
- * 회원 — 내 정보 · 수정 · 탈퇴 · 가입 마치기 · 약관 다시 동의
+ * 회원 — 내 정보 · 수정 · 탈퇴 · 가입 마치기 · 약관 재동의
  *
  * @author shinm
  * @since 2026-11-10
@@ -37,6 +41,7 @@ import java.time.Instant;
  * -----------------------------------------------------------
  * 2026-11-10        shinm              최초 생성
  * 2026-11-10        shinm              내 정보 · 수정 · 탈퇴
+ * 2026-11-14        shinm              아직 동의하지 않은 약관 조회
  */
 @RestController
 @RequiredArgsConstructor
@@ -82,6 +87,22 @@ public class MemberController {
         new SecurityContextLogoutHandler().logout(httpRequest, httpResponse, authentication);
         new CookieClearingLogoutHandler("SESSION").logout(httpRequest, httpResponse, authentication);
         return ApiResponse.success(null);
+    }
+
+    /**
+     * 아직 동의하지 않은 약관 — GET /api/web/v1/member/terms?lang=ko · 약관 재동의 화면
+     * 다시 동의할 회원은 가입 대기 권한이라 이 주소도 가입 대기에 연다 (SecurityConfig)
+     * @author shinm
+     * @since 2026-11-14
+     */
+    @GetMapping("/terms")
+    public ApiResponse<List<TermsResponse>> findTermsToAgree(@AuthenticationPrincipal LoginMember login,
+                                                             @RequestParam(defaultValue = "ko") String lang) {
+        List<TermsResponse> terms = memberService.findTermsToAgree(login.getMemberId(), Lang.from(lang), Instant.now())
+                .stream()
+                .map(TermsResponse::from)
+                .toList();
+        return ApiResponse.success(terms);
     }
 
     /**

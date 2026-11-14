@@ -39,6 +39,7 @@ import java.util.List;
  * 2026-11-10        shinm              로그아웃 POST /api/web/v1/logout
  * 2026-11-10        shinm              다시 동의할 회원도 탈퇴할 수 있게 · 앱 키 발급은 로그인 없이
  * 2026-11-10        shinm              Swagger 주소 열기 — prod 프로필이면 열지 않는다 (yml 에서도 끈다)
+ * 2026-11-14        shinm              아직 동의하지 않은 약관 조회(GET /member/terms)도 가입 대기에 연다
  */
 @Configuration
 @RequiredArgsConstructor
@@ -56,7 +57,7 @@ public class SecurityConfig {
     private String frontUrl;                   // CORS 허락 주소 · local http://localhost:3000 · prod https://honeysaltlove.com
 
     @Value("${app.cookie-domain:}")
-    private String cookieDomain;               // CSRF 쿠키 도메인 · prod .honeysaltlove.com (화면이 읽게) · local 은 비움
+    private String cookieDomain;               // CSRF 쿠키 도메인 · prod honeysaltlove.com (화면이 읽게 · 앞에 점을 붙이면 Tomcat 이 거부한다) · local 은 비움
 
     /**
      * 스프링 시큐리티 필터 설정
@@ -76,7 +77,7 @@ public class SecurityConfig {
                     auth.requestMatchers(SWAGGER_PATHS).permitAll();   // Swagger — 운영(prod)은 열지 않는다 (yml 에서도 끈다)
                 }
                 auth.requestMatchers("/api/web/v1/admin/**").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.POST, "/api/web/v1/member/terms").hasAnyRole("PENDING", "USER", "ADMIN")   // 가입 마치기 · 바뀐 약관 다시 동의
+                .requestMatchers("/api/web/v1/member/terms").hasAnyRole("PENDING", "USER", "ADMIN")   // 가입 마치기 · 바뀐 약관 재동의 · 아직 동의하지 않은 약관 조회(GET)
                 .requestMatchers(HttpMethod.DELETE, "/api/web/v1/member").hasAnyRole("PENDING", "USER", "ADMIN")       // 탈퇴 — 개정 약관에 동의하지 않아도 탈퇴할 수 있다 (약관 제13조)
                 .requestMatchers("/api/web/v1/member/**").hasAnyRole("USER", "ADMIN")   // 내 정보는 조회(GET)도 로그인
                 .requestMatchers(HttpMethod.GET, "/api/web/**").permitAll()             // 글 조회는 누구나
@@ -106,7 +107,7 @@ public class SecurityConfig {
     }
 
     /**
-     * CSRF 토큰 쿠키 — 화면 JS 가 읽어야 해서 HttpOnly 를 끈다 · 운영은 화면과 API 가 같이 읽게 도메인 .honeysaltlove.com
+     * CSRF 토큰 쿠키 — 화면 JS 가 읽어야 해서 HttpOnly 를 끈다 · 운영은 화면과 API 가 같이 읽게 도메인 honeysaltlove.com (앞에 점 없이)
      */
     private CookieCsrfTokenRepository csrfTokenRepository() {
         CookieCsrfTokenRepository repository = CookieCsrfTokenRepository.withHttpOnlyFalse();

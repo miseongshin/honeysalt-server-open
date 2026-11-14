@@ -4,6 +4,7 @@ import com.honeysaltlove.domain.member.auth.LoginMember;
 import com.honeysaltlove.domain.member.dto.TermsAgreeRequest;
 import com.honeysaltlove.domain.member.entity.Member;
 import com.honeysaltlove.domain.member.entity.Provider;
+import com.honeysaltlove.domain.member.entity.ServiceType;
 import com.honeysaltlove.domain.member.entity.Terms;
 import com.honeysaltlove.domain.member.repository.MemberRepository;
 import com.honeysaltlove.global.common.BusinessException;
@@ -25,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * 가입 마치기 · 약관 다시 동의 — Flyway 기본 데이터(V7 honeysaltlove 약관)로 확인한다 · 끝나면 롤백
+ * 가입 마치기 · 약관 재동의 — Flyway 기본 데이터(V7 honeysaltlove 약관)로 확인한다 · 끝나면 롤백
  *
  * @author shinm
  * @since 2026-11-10
@@ -33,6 +34,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * DATE              AUTHOR             NOTE
  * -----------------------------------------------------------
  * 2026-11-10        shinm              최초 생성
+ * 2026-11-14        shinm              아직 동의하지 않은 약관 찾기 확인
  */
 @SpringBootTest
 @Transactional
@@ -105,6 +107,24 @@ class MemberServiceTest {
         assertThat(agreed.getId()).isEqualTo(member.getId());
         assertThat(agreed.getNickname()).isEqualTo("다시벌");
         assertThat(memberService.hasAgreedCurrentTerms(member.getId(), NOW)).isTrue();
+    }
+
+    @Test
+    @DisplayName("아직 동의하지 않은 약관만 돌려준다 — 처음 온 사람은 전부 · 동의하면 필수 약관은 빠진다")
+    void termsToAgree() {
+        // given
+        Member member = memberRepository.saveAndFlush(Member.join(Provider.GOOGLE, "g-s6", "개정벌", Lang.KO));
+        int currentCount = termsService.findCurrent(ServiceType.HONEYSALTLOVE, Lang.KO, NOW).size();
+
+        // when · then — 동의 기록이 없으면 지금 약관 전부
+        assertThat(memberService.findTermsToAgree(null, Lang.KO, NOW)).hasSize(currentCount);
+        assertThat(memberService.findTermsToAgree(member.getId(), Lang.KO, NOW)).hasSize(currentCount);
+        assertThat(memberService.findTermsToAgree(member.getId(), Lang.EN, NOW))   // 영어 약관이 없으면 한국어로 (빈 목록이 아니다)
+                .hasSize(currentCount);
+
+        // when · then — 필수 약관에 동의하면 남는 건 선택 약관뿐
+        memberService.agreeTerms(pending("g-s6", member.getId()), request(requiredIds(), null), NOW);
+        assertThat(memberService.findTermsToAgree(member.getId(), Lang.KO, NOW)).noneMatch(Terms::isRequired);
     }
 
     private List<Long> requiredIds() {
