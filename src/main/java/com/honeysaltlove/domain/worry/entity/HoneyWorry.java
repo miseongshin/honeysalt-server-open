@@ -21,6 +21,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import java.time.Instant;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -35,6 +36,7 @@ import java.util.Set;
  * -----------------------------------------------------------
  * 2026-11-04        shinm              최초 생성
  * 2026-11-06        shinm              태그 연결 (honey_worry_tag)
+ * 2026-11-14        shinm              태그를 읽기 전용으로 내줌
  */
 @Getter
 @Entity
@@ -108,5 +110,14 @@ public class HoneyWorry extends BaseTimeEntity {
 
     public void show() {
         visibility.show();
+    }
+
+    /**
+     * 태그를 읽기 전용으로 제공한다. 태그는 replaceTags()로만 변경한다
+     * @author shinm
+     * @since 2026-11-14
+     */
+    public Set<Tag> getTags() {
+        return Collections.unmodifiableSet(tags);
     }
 }

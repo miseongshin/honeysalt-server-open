@@ -20,6 +20,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import java.time.Instant;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -39,6 +40,7 @@ import java.util.Set;
  * 2026-11-06        shinm              태그 연결 (member_tag)
  * 2026-11-10        shinm              탈퇴 (status · withdrawnAt · withdraw) — 개인정보처리방침대로 탈퇴하면 바로 비운다
  * 2026-11-10        shinm              출생연도 바꾸기
+ * 2026-11-14        shinm              태그를 읽기 전용으로 내줌
  */
 @Getter
 @Entity
@@ -160,5 +162,14 @@ public class Member extends BaseTimeEntity {
         this.birthYear = null;
         this.lastLoginAt = null;
         this.tags.clear();
+    }
+
+    /**
+     * 고른 태그를 읽기 전용으로 제공한다. 태그는 replaceTags()로만 변경한다
+     * @author shinm
+     * @since 2026-11-14
+     */
+    public Set<Tag> getTags() {
+        return Collections.unmodifiableSet(tags);
     }
 }

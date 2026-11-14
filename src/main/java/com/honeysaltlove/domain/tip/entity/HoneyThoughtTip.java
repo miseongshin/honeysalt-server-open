@@ -26,6 +26,7 @@ import lombok.NoArgsConstructor;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -44,6 +45,7 @@ import java.util.Set;
  * -----------------------------------------------------------
  * 2026-11-04        shinm              최초 생성
  * 2026-11-06        shinm              태그 연결 (honey_thought_tip_tag)
+ * 2026-11-14        shinm              링크 · 태그를 읽기 전용으로 내줌
  */
 @Getter
 @Entity
@@ -131,5 +133,23 @@ public class HoneyThoughtTip extends BaseTimeEntity {
 
     public void show() {
         visibility.show();
+    }
+
+    /**
+     * 링크를 읽기 전용으로 제공한다. 링크는 replaceUrls()로만 변경한다
+     * @author shinm
+     * @since 2026-11-14
+     */
+    public List<HoneyThoughtTipUrl> getUrls() {
+        return Collections.unmodifiableList(urls);
+    }
+
+    /**
+     * 태그를 읽기 전용으로 제공한다. 태그는 replaceTags()로만 변경한다
+     * @author shinm
+     * @since 2026-11-14
+     */
+    public Set<Tag> getTags() {
+        return Collections.unmodifiableSet(tags);
     }
 }
